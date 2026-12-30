@@ -4,11 +4,11 @@
 
 EmuBLE is an open-source, cross-platform BLE compatibility and bridging framework. It aims to let existing Android and iOS apps communicate with physical and virtual BLE devices in emulators and simulators with minimal integration changes. Preserve existing BLE business logic where technically possible, using transparent integration where supported and compatibility fallbacks elsewhere.
 
-This repository is at project initialization. BLE implementation has not started. Do not present planned or unverified behavior as working functionality, and do not invent architecture, build commands, or configuration that is not present in the repository.
+Implemented so far: Android `emuble-runtime` (`EmuBLE.init(Context): Environment`), iOS/macOS `EmuBLERuntime` (`EmuBLE.initialize()`), and buildable Android/iOS central sample packages. These provide initialization and environment diagnostics only — they do not intercept Bluetooth APIs or ship a host-side BLE bridge. Do not present planned or unverified behavior as working functionality, and do not invent architecture, build commands, or configuration that is not present in the repository.
 
 ## Intended Developer Experience and Platforms
 
-The preferred Android entry point is `EmuBLE.init(this)` from the app's `Application` class; the preferred iOS entry point is `EmuBLE.initialize()`. These are goals, not implemented APIs. Target Android Emulator and iOS Simulator apps, with macOS, Windows, and Linux host support.
+The Android entry point is `EmuBLE.init(this)` from the app's `Application` class (returns `Environment(applicationId, emulator)`); the iOS entry point is `EmuBLE.initialize()` (returns `EmuBLEEnvironment`). Both are implemented as diagnostics only. Target Android Emulator and iOS Simulator apps, with macOS, Windows, and Linux host support (host providers are planned).
 
 Investigate Android Emulator Bluetooth controller integration through Bumble and Android Netsim; macOS CoreBluetooth; Windows Bluetooth APIs; and Linux BlueZ D-Bus. Keep HCI transport and GATT compatibility proxy as separate architectural paths. Plan for BLE Central and Peripheral roles, including scanning, advertising, connections, pairing, bonding, GATT reads and writes, notifications, and indications. Detect capabilities and safely fall back to native BLE on physical devices. Never claim universal interception of Android Bluetooth or iOS CoreBluetooth APIs. Document platform limitations explicitly.
 
@@ -23,4 +23,25 @@ Investigate Android Emulator Bluetooth controller integration through Bumble and
 
 ## Build, Test, and Contribution Workflow
 
-No build system, test framework, source layout, or commit convention has been established yet. Do not assume commands such as `gradle test` or `swift test` are configured. When adding project infrastructure, document verified setup, build, and test commands here and use the conventions actually established by the repository. Contributions should describe the change, validation performed, and relevant platform limitations; include screenshots only when a visual change makes them useful.
+Established toolchains and verified commands (Apple Silicon macOS; Gradle 8.13 wrapper, AGP 8.13.2, Kotlin 2.2.10, compileSdk 35, minSdk 26; Swift 5.9 package tools):
+
+```sh
+# Android runtime library: unit tests + publish 0.1.0-SNAPSHOT to mavenLocal()
+cd sdk/android/emuble-runtime
+./gradlew --offline test publishToMavenLocal
+
+# Android central sample: unit tests + debug APK + install
+cd samples/android-central
+./gradlew --offline :app:testDebugUnitTest :app:assembleDebug
+./gradlew --offline :app:installDebug
+
+# iOS/macOS runtime package
+cd sdk/ios/EmuBLERuntime
+swift test
+
+# iOS central sample package
+cd samples/ios-central
+swift test
+```
+
+Android sample depends on `dev.emuble:emuble-runtime:0.1.0-SNAPSHOT` via `mavenLocal()`, with a Gradle `includeBuild` substitution for out-of-the-box builds from the repo. Commit messages use conventional prefixes (`feat:`, `docs:`, `chore:`). Contributions should describe the change, validation performed, and relevant platform limitations; include screenshots only when a visual change makes them useful.

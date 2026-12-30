@@ -1,34 +1,157 @@
 # EmuBLE
 
-EmuBLE is an open-source, cross-platform Bluetooth Low Energy (BLE) compatibility and bridging framework. Its vision is to help existing Android and iOS applications communicate with physical and virtual BLE devices while running in emulators and simulators, with minimal integration changes and as much reuse of existing BLE business logic as technically possible.
+EmuBLE is an open-source BLE compatibility and developer testing framework. Its goal is to help existing Android and iOS apps communicate with physical and virtual BLE devices in emulators and simulators with minimal integration changes.
 
-## Goals
+**Current implementation scope:** app-facing initialization and environment detection libraries for Android and iOS, plus buildable sample apps. EmuBLE does **not** intercept or replace Android Bluetooth or iOS CoreBluetooth framework APIs. Longer-term product modules (**BLE Device Lab**, **BLE Inspector**, **BLE Automation Engine**, **Hardware-in-the-Loop Testing**, **Test Reports and Diagnostics**) are goals, not available features. See [product scope](docs/product-scope.md), [revised architecture](docs/revised-architecture.md), and [roadmap](docs/revised-roadmap.md).
 
-- Provide straightforward app integration, ideally through `EmuBLE.init(this)` in an Android `Application` and `EmuBLE.initialize()` on iOS.
-- Support BLE Central and Peripheral use cases, including scanning, advertising, connections, pairing, bonding, GATT reads and writes, notifications, and indications.
-- Detect environment capabilities and use safe native BLE fallback on physical devices.
-- Be transparent where platform capabilities permit, and use compatibility mechanisms elsewhere. Universal interception of Android Bluetooth or iOS CoreBluetooth APIs is not assumed.
-- Document platform constraints and validate behavior with unit, integration, and compatibility tests as implementation develops.
+## Implemented source code
 
-## Proposed Architecture
+| Module | Language | What it does |
+|---|---|---|
+| [`sdk/android/emuble-runtime`](sdk/android/emuble-runtime/README.md) | Kotlin / Android | `EmuBLE.init(Context): Environment` — initialization + emulator detection. Publishes `dev.emuble:emuble-runtime:0.1.0-SNAPSHOT` to `mavenLocal()`. |
+| [`samples/android-central`](samples/android-central/README.md) | Kotlin / Android | Sample app that calls `EmuBLE.init(this)` in `Application.onCreate()` and performs native `BluetoothLeScanner` scanning. |
+| [`sdk/ios/EmuBLERuntime`](sdk/ios/EmuBLERuntime/README.md) | Swift | `EmuBLE.initialize() -> EmuBLEEnvironment` — initialization + simulator/host detection. Swift Package. |
+| [`samples/ios-central`](samples/ios-central/README.md) | Swift | Swift package sample that calls `EmuBLE.initialize()` at startup. |
 
-The repository separates Android and iOS SDKs, host integrations, protocol definitions, virtual devices, samples, tests, and documentation. Two possible data paths are kept distinct: an HCI transport path for controller-level integration, and a GATT compatibility proxy path for adapting application-facing BLE behavior. See [docs/architecture.md](docs/architecture.md) for the proposal and tradeoffs. These are design directions, not implemented components.
+Other directories (`host/`, `protocol/`, `virtual-devices/`, `tests/`, `sdk/android/emuble-core`, `sdk/android/emuble-hci`, `sdk/android/emuble-compat`, `sdk/ios/EmuBLECore`, `sdk/ios/EmuBLECompat`) are architecture and planning placeholders; see their READMEs for status.
 
-## Target Platforms
+## Android integration
 
-- App environments: Android Emulator and iOS Simulator.
-- Host environments: macOS, Windows, and Linux.
-- Candidate integrations to investigate: Bumble and Android Netsim, macOS CoreBluetooth, Windows Bluetooth APIs, and Linux BlueZ D-Bus.
-- Platform caveats: Android's emulator networking documentation lists Bluetooth Classic and BLE profiles for API level 31+; emulator-version-specific Netsim features and setup still need checking. Bumble documents an `android-netsim` transport for emulator controller integration. These are platform/tool capabilities, not an implemented EmuBLE bridge. Apple lists Bluetooth hardware as unsupported in Simulator. A proposed iOS Simulator bridge would need a macOS host-side BLE agent, likely using CoreBluetooth, but its app-to-agent channel and behavior are not designed or implemented. Neither target is currently supported by this project.
+### 1. Add the dependency
 
-## Development Status
+```kotlin
+// settings.gradle.kts or project build.gradle.kts
+repositories {
+    mavenLocal()  // dev.emuble:emuble-runtime:0.1.0-SNAPSHOT
+    google()
+    mavenCentral()
+}
 
-**Project initialization only. No BLE implementation, public SDK API, protocol, build configuration, or automated test suite has been established.** Directory names and module descriptions in this repository communicate intended responsibilities only. Do not treat planned capabilities as available or verified. See the [development roadmap](docs/development-roadmap.md) for incremental milestones.
+// app/build.gradle.kts
+dependencies {
+    implementation("dev.emuble:emuble-runtime:0.1.0-SNAPSHOT")
+}
+```
 
-## Repository Layout
+To build the library from source into your local Maven repository:
 
-See the module-level README files under `sdk/`, `host/`, `protocol/`, `virtual-devices/`, `samples/`, and `tests/`. No build or test commands are provided until a build system is selected and verified.
+```sh
+cd sdk/android/emuble-runtime
+./gradlew publishToMavenLocal
+```
+
+The Android sample also uses Gradle composite build (`includeBuild`) so it compiles against the in-repo library source out of the box.
+
+### 2. Initialize in your `Application`
+
+```kotlin
+class MyApplication : Application() {
+    private lateinit var emubleEnvironment: Environment
+
+    override fun onCreate() {
+        super.onCreate()
+        emubleEnvironment = EmuBLE.init(this)
+        // Environment(applicationId: String, emulator: Boolean)
+    }
+}
+```
+
+Declare `android:name=".MyApplication"` in `AndroidManifest.xml`.
+
+### 3. Keep using native Bluetooth APIs
+
+```kotlin
+val scanner = BluetoothAdapter.getDefaultAdapter()?.bluetoothLeScanner
+scanner?.startScan(null, scanSettings, scanCallback)
+```
+
+EmuBLE does **not** replace `BluetoothLeScanner` or `BluetoothGatt`. Scanning requires standard Bluetooth permissions (`BLUETOOTH_SCAN`, `BLUETOOTH_CONNECT` on Android 12+, `ACCESS_FINE_LOCATION` on older versions).
+
+### 4. Physical peripherals in the emulator
+
+Discovering physical BLE peripherals inside Android Emulator requires an external host-side bridge that mirrors peripherals into the emulator's Bluetooth stack. Without such a bridge, `BluetoothLeScanner` reports zero results — this is expected. This repository does not yet ship that host-side bridge source; see [host/macos/README.md](host/macos/README.md) for the planned architecture and limitations.
+
+## iOS integration
+
+```swift
+import EmuBLERuntime
+
+@main
+struct MyApp: App {
+    init() {
+        let env = EmuBLE.initialize()
+        // EmuBLEEnvironment(bundleIdentifier, isSimulator, isMacOS)
+    }
+}
+```
+
+Add the package dependency in `Package.swift`:
+
+```swift
+dependencies: [
+    .package(path: "path/to/EmuBLE/sdk/ios/EmuBLERuntime"),
+],
+targets: [
+    .target(name: "MyApp", dependencies: [
+        .product(name: "EmuBLERuntime", package: "EmuBLERuntime"),
+    ]),
+]
+```
+
+**Limitations:** `EmuBLE.initialize()` is diagnostics only. It does not intercept CoreBluetooth, and Apple lists Bluetooth hardware as unsupported in iOS Simulator.
+
+## Verified build and test commands
+
+Verified on Apple Silicon macOS (Python 3.14.4, Android SDK platforms 34–37, Android Emulator 37, Gradle 8.13, AGP 8.13.2, Kotlin 2.2.10, Swift 5.9 / Xcode toolchain):
+
+```sh
+# Android library: 5 JVM unit tests + publish snapshot to mavenLocal()
+cd sdk/android/emuble-runtime
+./gradlew --offline test publishToMavenLocal
+
+# Android sample: 1 JVM unit test + debug APK
+cd samples/android-central
+./gradlew --offline :app:testDebugUnitTest :app:assembleDebug
+./gradlew --offline :app:installDebug
+
+# iOS runtime: 3 XCTest cases
+cd sdk/ios/EmuBLERuntime
+swift test
+
+# iOS sample: 1 XCTest case
+cd samples/ios-central
+swift test
+```
+
+### Verified on Android Emulator (`Pixel_10a`, API 37)
+
+- `dev.emuble.sample` installs and launches without crashes.
+- `EmuBLE.init(this)` returns `Environment(applicationId=dev.emuble.sample, emulator=true)`.
+- With Bluetooth off/uninitialized, the sample's scan button handles the unavailable scanner gracefully.
+- End-to-end discovery of physical peripherals inside the emulator has **not** been verified in this repository (no host bridge source shipped here).
+
+### Not yet verified
+
+- Physical peripheral advertisements delivered into an Android app's `BluetoothLeScanner` callback.
+- `BluetoothDevice.connectGatt()` against a physical peripheral via a host bridge.
+- GATT read/write/notification delivery on Android.
+- Windows and Linux host BLE providers.
+
+## Platform strategy and limitations
+
+1. Android-first MVP: initialization/diagnostics library + native BLE sample app; macOS host bridge path planned.
+2. Windows and Linux host providers are planned; not implemented or validated.
+3. HCI controller transport and app-facing GATT compatibility are distinct paths; no universal interception of Android Bluetooth or iOS CoreBluetooth APIs is assumed or claimed.
+4. Pairing/bonding/security, extended advertising, arbitrary descriptors, reliable/prepare writes, and non-ATT L2CAP are out of scope for the current implementation.
+
+## Repository map
+
+- `docs/`: product scope, architecture, integration research, roadmap.
+- `sdk/`: app-facing Android/iOS libraries (`emuble-runtime`, `EmuBLERuntime` implemented; other modules planned).
+- `host/`: host provider architecture and platform investigations (no host controller source shipped yet).
+- `protocol/`: versioned protocol research and PoC profile.
+- `virtual-devices/`, `samples/`, `tests/`: virtual fixtures, sample apps (`android-central`, `ios-central` implemented), and validation areas.
 
 ## License
 
-EmuBLE is intended to be distributed under the Apache License 2.0. See [LICENSE](LICENSE).
+EmuBLE is distributed under the Apache License 2.0. See [LICENSE](LICENSE).
