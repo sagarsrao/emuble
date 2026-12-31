@@ -4,7 +4,7 @@
 
 EmuBLE is an open-source, cross-platform BLE compatibility and bridging framework. It aims to let existing Android and iOS apps communicate with physical and virtual BLE devices in emulators and simulators with minimal integration changes. Preserve existing BLE business logic where technically possible, using transparent integration where supported and compatibility fallbacks elsewhere.
 
-Implemented so far: Android `emuble-runtime` (`EmuBLE.init(Context): Environment`), iOS/macOS `EmuBLERuntime` (`EmuBLE.initialize()`), and buildable Android/iOS central sample packages. These provide initialization and environment diagnostics only — they do not intercept Bluetooth APIs or ship a host-side BLE bridge. Do not present planned or unverified behavior as working functionality, and do not invent architecture, build commands, or configuration that is not present in the repository.
+Implemented so far: Android `emuble-runtime` (`EmuBLE.init(Context): Environment`), iOS/macOS `EmuBLERuntime` (`EmuBLE.initialize()`), a buildable Android central sample app, and an iOS/macOS Swift package plus Xcode SwiftUI app sample. These provide initialization and environment diagnostics only — they do not intercept Bluetooth APIs or ship a host-side BLE bridge. Do not present planned or unverified behavior as working functionality, and do not invent architecture, build commands, or configuration that is not present in the repository.
 
 ## Intended Developer Experience and Platforms
 
@@ -39,9 +39,10 @@ cd samples/android-central
 cd sdk/ios/EmuBLERuntime
 swift test
 
-# iOS central sample package
+# iOS central sample (Swift package + Xcode iOS app)
 cd samples/ios-central
 swift test
+xcodebuild -project EmuBLECentralSampleApp.xcodeproj -scheme EmuBLECentralSampleApp -sdk iphonesimulator -configuration Debug build
 ```
 
 Android sample depends on `dev.emuble:emuble-runtime:0.1.0-SNAPSHOT` via `mavenLocal()`, with a Gradle `includeBuild` substitution for out-of-the-box builds from the repo. Commit messages use conventional prefixes (`feat:`, `docs:`, `chore:`). Contributions should describe the change, validation performed, and relevant platform limitations; include screenshots only when a visual change makes them useful.

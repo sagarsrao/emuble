@@ -11,7 +11,7 @@ EmuBLE is an open-source BLE compatibility and developer testing framework. Its 
 | [`sdk/android/emuble-runtime`](sdk/android/emuble-runtime/README.md) | Kotlin / Android | `EmuBLE.init(Context): Environment` — initialization + emulator detection. Publishes `dev.emuble:emuble-runtime:0.1.0-SNAPSHOT` to `mavenLocal()`. |
 | [`samples/android-central`](samples/android-central/README.md) | Kotlin / Android | Sample app that calls `EmuBLE.init(this)` in `Application.onCreate()` and performs native `BluetoothLeScanner` scanning. |
 | [`sdk/ios/EmuBLERuntime`](sdk/ios/EmuBLERuntime/README.md) | Swift | `EmuBLE.initialize() -> EmuBLEEnvironment` — initialization + simulator/host detection. Swift Package. |
-| [`samples/ios-central`](samples/ios-central/README.md) | Swift | Swift package sample that calls `EmuBLE.initialize()` at startup. |
+| [`samples/ios-central`](samples/ios-central/README.md) | Swift / SwiftUI | Xcode iOS app + Swift package sample calling `EmuBLE.initialize()` at startup. |
 
 Other directories (`host/`, `protocol/`, `virtual-devices/`, `tests/`, `sdk/android/emuble-core`, `sdk/android/emuble-hci`, `sdk/android/emuble-compat`, `sdk/ios/EmuBLECore`, `sdk/ios/EmuBLECompat`) are architecture and planning placeholders; see their READMEs for status.
 
