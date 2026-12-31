@@ -42,7 +42,7 @@ dependencies {
 
 ### Expected behavior without a host bridge
 
-When no external host-side BLE bridge is connected to the emulator, `BluetoothLeScanner` reports zero devices. This is expected: EmuBLE initialization does not itself emit advertisements.
+When no host-side BLE bridge is connected to the emulator, `BluetoothLeScanner` reports zero devices. This is expected: EmuBLE initialization does not itself emit advertisements. To mirror a physical peripheral into the emulator, run a host bridge (Windows bridge source: [`host/windows`](../../host/windows/README.md), not yet validated on Windows hardware; macOS can use an external CoreBluetooth + Bumble/netsim bridge).
 
 ### Permissions
 

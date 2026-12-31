@@ -44,6 +44,11 @@ Package.resolved
 *.swp
 *.swo
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
 # Logs and temporary files
 *.log
 tmp/

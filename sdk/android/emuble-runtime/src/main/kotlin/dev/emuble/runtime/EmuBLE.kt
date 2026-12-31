@@ -9,7 +9,7 @@ object EmuBLE {
      * Initialize the library and return where BLE traffic is handled.
      *
      * The library deliberately does not replace Android Bluetooth framework objects.
-     * On an emulator, a host-side bridge (MacPhone / Bumble / Netsim) provides the
+     * On an emulator, a host-side bridge (e.g. Bumble / Netsim) provides the
      * mirrored peripheral to Android's native stack. On physical Android devices,
      * native BLE behavior is unchanged.
      */

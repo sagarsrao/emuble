@@ -15,8 +15,8 @@ import android.widget.TextView
  * Minimal BLE Central sample using standard Android APIs plus EmuBLE diagnostics.
  *
  * To discover physical peripherals in an emulator, an external host-side bridge
- * (for example MacPhone + EmuBLE host controller) must be active. Without such a
- * bridge, zero scan results is expected.
+ * (e.g. a host BLE controller publishing to Android Emulator netsim) must be active.
+ * Without such a bridge, zero scan results is expected.
  */
 class MainActivity : android.app.Activity() {
 

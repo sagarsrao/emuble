@@ -63,5 +63,5 @@ cd sdk/android/emuble-runtime
 ### Limitations
 
 - No Bluetooth API interception.
-- Does not itself provide a host-side bridge; discovering physical peripherals in an emulator requires an external host bridge (not shipped in this repository yet).
+- Does not itself provide a host-side bridge. Discovering physical peripherals in an emulator requires a host bridge (e.g. [`host/windows`](../../host/windows/README.md) source is present but not yet validated on Windows hardware; macOS can use an external CoreBluetooth + Bumble/netsim bridge, not shipped in this repository).
 - iOS equivalent: `sdk/ios/EmuBLERuntime`.

@@ -2,7 +2,7 @@
 
 EmuBLE is an open-source BLE compatibility and developer testing framework. Its goal is to help existing Android and iOS apps communicate with physical and virtual BLE devices in emulators and simulators with minimal integration changes.
 
-**Current implementation scope:** app-facing initialization and environment detection libraries for Android and iOS, plus buildable sample apps. EmuBLE does **not** intercept or replace Android Bluetooth or iOS CoreBluetooth framework APIs. Longer-term product modules (**BLE Device Lab**, **BLE Inspector**, **BLE Automation Engine**, **Hardware-in-the-Loop Testing**, **Test Reports and Diagnostics**) are goals, not available features. See [product scope](docs/product-scope.md), [revised architecture](docs/revised-architecture.md), and [roadmap](docs/revised-roadmap.md).
+**Current implementation scope:** app-facing initialization and environment detection libraries for Android and iOS, buildable sample apps, and Windows host bridge source ([`host/windows`](host/windows/README.md); unit tested with a fake provider, not yet validated on Windows hardware). EmuBLE does **not** intercept or replace Android Bluetooth or iOS CoreBluetooth framework APIs. Longer-term product modules (**BLE Device Lab**, **BLE Inspector**, **BLE Automation Engine**, **Hardware-in-the-Loop Testing**, **Test Reports and Diagnostics**) are goals, not available features. See [product scope](docs/product-scope.md), [revised architecture](docs/revised-architecture.md), and [roadmap](docs/revised-roadmap.md).
 
 ## Implemented source code
 
@@ -13,7 +13,7 @@ EmuBLE is an open-source BLE compatibility and developer testing framework. Its 
 | [`sdk/ios/EmuBLERuntime`](sdk/ios/EmuBLERuntime/README.md) | Swift | `EmuBLE.initialize() -> EmuBLEEnvironment` — initialization + simulator/host detection. Swift Package. |
 | [`samples/ios-central`](samples/ios-central/README.md) | Swift / SwiftUI | Xcode iOS app + Swift package sample calling `EmuBLE.initialize()` at startup. |
 
-Other directories (`host/`, `protocol/`, `virtual-devices/`, `tests/`, `sdk/android/emuble-core`, `sdk/android/emuble-hci`, `sdk/android/emuble-compat`, `sdk/ios/EmuBLECore`, `sdk/ios/EmuBLECompat`) are architecture and planning placeholders; see their READMEs for status.
+[`host/windows`](host/windows/README.md) contains the Windows host bridge source. Other directories (`host/macos`, `host/linux`, `host/common`, `protocol/`, `virtual-devices/`, `tests/`, `sdk/android/emuble-core`, `sdk/android/emuble-hci`, `sdk/android/emuble-compat`, `sdk/ios/EmuBLECore`, `sdk/ios/EmuBLECompat`) are architecture and planning placeholders; see their READMEs for status.
 
 ## Android integration
 
@@ -69,7 +69,7 @@ EmuBLE does **not** replace `BluetoothLeScanner` or `BluetoothGatt`. Scanning re
 
 ### 4. Physical peripherals in the emulator
 
-Discovering physical BLE peripherals inside Android Emulator requires an external host-side bridge that mirrors peripherals into the emulator's Bluetooth stack. Without such a bridge, `BluetoothLeScanner` reports zero results — this is expected. This repository does not yet ship that host-side bridge source; see [host/macos/README.md](host/macos/README.md) for the planned architecture and limitations.
+Discovering physical BLE peripherals inside Android Emulator requires a host-side bridge that mirrors peripherals into the emulator's Bluetooth stack. Without such a bridge, `BluetoothLeScanner` reports zero results — this is expected. On macOS, an external host bridge using CoreBluetooth + Bumble/netsim (not shipped in this repository; see [host/macos/README.md](host/macos/README.md)) can be used. Windows host bridge source is available in [host/windows/README.md](host/windows/README.md), but it has **not** been validated on Windows hardware.
 
 ## iOS integration
 
@@ -121,6 +121,10 @@ swift test
 # iOS sample: 1 XCTest case
 cd samples/ios-central
 swift test
+
+# Windows host bridge: 14 unit tests (Python with bumble; fake BLE provider)
+PYTHONPATH=host/windows python -m unittest discover \
+  -s host/windows/emuble_windows_bridge/tests -t host/windows -v
 ```
 
 ### Verified on Android Emulator (`Pixel_10a`, API 37)
@@ -135,12 +139,12 @@ swift test
 - Physical peripheral advertisements delivered into an Android app's `BluetoothLeScanner` callback.
 - `BluetoothDevice.connectGatt()` against a physical peripheral via a host bridge.
 - GATT read/write/notification delivery on Android.
-- Windows and Linux host BLE providers.
+- Windows host bridge on a Windows PC with BLE hardware and a running Android Emulator; Linux host BLE provider (not implemented).
 
 ## Platform strategy and limitations
 
 1. Android-first MVP: initialization/diagnostics library + native BLE sample app; macOS host bridge path planned.
-2. Windows and Linux host providers are planned; not implemented or validated.
+2. Windows host bridge source is implemented (WinRT/bleak -> Bumble/netsim) but not yet validated on Windows hardware; the Linux host provider is planned.
 3. HCI controller transport and app-facing GATT compatibility are distinct paths; no universal interception of Android Bluetooth or iOS CoreBluetooth APIs is assumed or claimed.
 4. Pairing/bonding/security, extended advertising, arbitrary descriptors, reliable/prepare writes, and non-ATT L2CAP are out of scope for the current implementation.
 
@@ -148,7 +152,7 @@ swift test
 
 - `docs/`: product scope, architecture, integration research, roadmap.
 - `sdk/`: app-facing Android/iOS libraries (`emuble-runtime`, `EmuBLERuntime` implemented; other modules planned).
-- `host/`: host provider architecture and platform investigations (no host controller source shipped yet).
+- `host/`: host provider architecture and platform implementations (`host/windows` bridge source present; other platforms are planning placeholders).
 - `protocol/`: versioned protocol research and PoC profile.
 - `virtual-devices/`, `samples/`, `tests/`: virtual fixtures, sample apps (`android-central`, `ios-central` implemented), and validation areas.
 

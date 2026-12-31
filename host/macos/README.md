@@ -10,7 +10,7 @@ This directory documents the intended macOS host-side BLE bridge architecture. *
 Physical BLE peripheral
     │ (macOS CoreBluetooth)
     ▼
-macOS host agent (e.g. MacPhone)
+macOS host agent (CoreBluetooth)
     │ (authenticated localhost socket)
     ▼
 Host controller: HCI/ATT shim + Android Emulator Netsim PacketStreamer
