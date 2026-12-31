@@ -4,6 +4,15 @@ EmuBLE is an open-source BLE compatibility and developer testing framework. Its 
 
 **Current implementation scope:** app-facing initialization and environment detection libraries for Android and iOS, buildable sample apps, and Windows host bridge source ([`host/windows`](host/windows/README.md); unit tested with a fake provider, not yet validated on Windows hardware). EmuBLE does **not** intercept or replace Android Bluetooth or iOS CoreBluetooth framework APIs. Longer-term product modules (**BLE Device Lab**, **BLE Inspector**, **BLE Automation Engine**, **Hardware-in-the-Loop Testing**, **Test Reports and Diagnostics**) are goals, not available features. See [product scope](docs/product-scope.md), [revised architecture](docs/revised-architecture.md), and [roadmap](docs/revised-roadmap.md).
 
+## Get the source
+
+```sh
+git clone https://github.com/sagarsrao/emuble.git
+cd emuble
+```
+
+Clone the full workspace before building: the Android sample uses a Gradle `includeBuild` path to `../../sdk/android/emuble-runtime`, and the iOS sample references the local Swift package at `../../sdk/ios/EmuBLERuntime`.
+
 ## Implemented source code
 
 | Module | Language | What it does |
