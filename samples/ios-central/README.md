@@ -4,7 +4,7 @@
 
 Two complementary samples:
 
-1. **Xcode iOS app**: `EmuBLECentralSampleApp.xcodeproj` — SwiftUI app demonstrating startup `EmuBLE.initialize()`, on-screen environment diagnostics, and local Swift package dependency on `EmuBLERuntime`.
+1. **Xcode iOS app**: `EmuBLECentralSampleApp.xcodeproj` — SwiftUI app demonstrating startup `EmuBLE.initialize()`, on-screen environment diagnostics, native `CoreBluetooth` (`CBCentralManager`) scanning with permission handling, and local Swift package dependency on `EmuBLERuntime`.
 2. **Swift package**: `Package.swift` / `SampleBootstrap.swift` — testable startup integration for SwiftPM consumers.
 
 ### Xcode iOS app (verified)
@@ -23,7 +23,7 @@ The app depends on the local package at `../../sdk/ios/EmuBLERuntime` (`XCLocalS
 EmuBLE.initialize(): bundle=dev.emuble.sample.ios simulator=true macOS=false
 ```
 
-The UI displays `bundleIdentifier`, `isSimulator`, and `isMacOS`, plus a button to re-run `initialize()`.
+The UI displays `bundleIdentifier`, `isSimulator`, and `isMacOS`, a button to re-run `initialize()`, and a **Start Scan** / **Stop Scan** button that uses native `CoreBluetooth`. `Info.plist` declares `NSBluetoothAlwaysUsageDescription`. On iOS Simulator, `CBCentralManager` reports unsupported Bluetooth hardware and the app displays that message instead of fake devices. On a physical iOS device, tapping **Start Scan** lists nearby BLE peripherals by name, UUID, and RSSI.
 
 ### Swift package sample (verified)
 
@@ -46,6 +46,6 @@ dependencies: [
 
 ### Limitations
 
-- Neither sample implements CoreBluetooth scanning or an iOS Simulator BLE bridge.
-- Apple lists Bluetooth hardware as unsupported in iOS Simulator; EmuBLE does not intercept CoreBluetooth.
-- Real BLE scanning/connection must use CoreBluetooth on a physical iOS device.
+- Neither sample implements an iOS Simulator BLE bridge; EmuBLE does not intercept CoreBluetooth.
+- Apple lists Bluetooth hardware as unsupported in iOS Simulator, so CoreBluetooth scanning will report that limitation there.
+- Real BLE scanning/connection works only on a physical iOS device using CoreBluetooth (and requires the peripheral to be advertising).
